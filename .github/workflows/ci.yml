@@ -1,0 +1,57 @@
+# Runs the same commands as `make qa`, in the same containers as local development.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  COMPOSE: docker compose -f docker-compose.yml -f docker-compose.dev.yml
+
+jobs:
+  backend:
+    name: Backend - quality and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Start MongoDB and the API (dev image)
+        run: $COMPOSE up -d --build --wait mongo backend
+
+      - name: Coding style (PHP-CS-Fixer)
+        run: $COMPOSE exec -T backend composer cs:check
+
+      - name: Static analysis (PHPStan, level max)
+        run: $COMPOSE exec -T backend composer phpstan
+
+      - name: Tests with coverage (PHPUnit)
+        run: $COMPOSE exec -T backend composer test:coverage
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: backend/var/coverage
+          if-no-files-found: ignore
+
+      - name: Dependencies have no known vulnerabilities
+        run: $COMPOSE exec -T backend composer audit --no-dev
+
+      - name: Production image builds
+        run: docker compose build backend
+
+      - name: Logs on failure
+        if: failure()
+        run: $COMPOSE logs --no-color

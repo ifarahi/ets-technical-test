@@ -7,7 +7,7 @@ BACKEND      = $(COMPOSE_DEV) exec backend
 CONSOLE      = $(BACKEND) php bin/console
 
 .DEFAULT_GOAL := help
-.PHONY: help up dev down restart logs ps clean sh composer console mongo-shell
+.PHONY: help up dev down restart logs ps clean reset sh composer console mongo-shell test coverage stan cs cs-fix qa seed
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -45,3 +45,27 @@ console: ## Run a Symfony console command (c="debug:router")
 
 mongo-shell: ## Open a MongoDB shell as the application user
 	$(COMPOSE_DEV) exec mongo sh -c 'mongosh "mongodb://$$MONGO_APP_USERNAME:$$MONGO_APP_PASSWORD@localhost:27017/$$MONGO_APP_DATABASE?authSource=$$MONGO_APP_DATABASE&directConnection=true"'
+
+reset: clean dev ## Recreate the dev stack from scratch (fresh database and demo data)
+
+## --- Quality ----------------------------------------------------------------
+test: ## Run the backend test suite
+	$(BACKEND) composer test
+
+coverage: ## Run the backend tests with a coverage report (backend/var/coverage/index.html)
+	$(BACKEND) composer test:coverage
+
+stan: ## Static analysis (PHPStan, level max)
+	$(BACKEND) composer phpstan
+
+cs: ## Check the coding style
+	$(BACKEND) composer cs:check
+
+cs-fix: ## Fix the coding style
+	$(BACKEND) composer cs:fix
+
+qa: ## Everything CI runs: coding style, static analysis, tests
+	$(BACKEND) composer qa
+
+seed: ## Load the demo data (idempotent)
+	$(CONSOLE) app:seed

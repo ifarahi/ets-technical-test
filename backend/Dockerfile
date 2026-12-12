@@ -34,10 +34,13 @@ COPY --link docker/frankenphp/conf.d/10-app.ini $PHP_INI_DIR/app.conf.d/
 ENV SERVER_NAME=":8080"
 EXPOSE 8080
 
+COPY --link docker/frankenphp/Caddyfile /etc/frankenphp/Caddyfile
+
 COPY --link --chmod=755 docker/frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 
+# Healthy = the API answers and can reach MongoDB.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \
-    CMD curl -fsS http://localhost:2019/metrics > /dev/null || exit 1
+    CMD curl -fsS http://localhost:8080/api/health > /dev/null || exit 1
 
 ENTRYPOINT ["docker-entrypoint"]
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]

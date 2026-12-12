@@ -1,0 +1,13 @@
+# Static analysis at the strictest level, with the Symfony container and
+# Doctrine ODM metadata available to PHPStan for precise types.
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+    tmpDir: var/phpstan
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    checkUninitializedProperties: true
+    checkBenevolentUnionTypes: true
+    reportUnmatchedIgnoredErrors: true

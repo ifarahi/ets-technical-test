@@ -1,0 +1,14 @@
+# Abuse protection. Login attempts are throttled by the "login" firewall
+# (see security.yaml); account creation is limited per client IP here.
+rate_limiter:
+    limiters:
+        registration:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+
+when@test:
+    rate_limiter:
+        limiters:
+            registration:
+                policy: no_limit

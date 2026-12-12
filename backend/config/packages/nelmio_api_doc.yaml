@@ -1,0 +1,60 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: ETS - Language Test Booking API
+            description: |
+                Book seats in language test sessions.
+
+                **Authentication**: call `POST /api/auth/login` (or register), then click
+                **Authorize** and paste the `token`. Demo accounts (when demo data is loaded):
+                `candidate@ets.test` / `Candidate#2026` and `admin@ets.test` / `Admin#2026`.
+
+                **Errors** follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`)
+                and carry a stable `code` clients can rely on.
+            version: 1.0.0
+        components:
+            securitySchemes:
+                Bearer:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+            schemas:
+                Problem:
+                    type: object
+                    required: [type, title, status, detail, code]
+                    properties:
+                        type: { type: string, example: about:blank }
+                        title: { type: string, example: Conflict }
+                        status: { type: integer, example: 409 }
+                        detail: { type: string, example: This session is full. }
+                        code: { type: string, example: session_full }
+                ValidationProblem:
+                    allOf:
+                        - $ref: '#/components/schemas/Problem'
+                        - type: object
+                          properties:
+                              violations:
+                                  type: array
+                                  items:
+                                      type: object
+                                      properties:
+                                          field: { type: string, example: email }
+                                          message: { type: string, example: This value is not a valid email address. }
+            responses:
+                Unauthorized:
+                    description: Missing, invalid or expired token
+                    content:
+                        application/problem+json:
+                            schema: { $ref: '#/components/schemas/Problem' }
+        security:
+            - Bearer: []
+    areas:
+        default:
+            path_patterns: ['^/api/(?!docs)']
+    html_config:
+        # Serve Swagger UI from the app itself: no third-party CDN.
+        assets_mode: bundle
+        swagger_ui_config:
+            persistAuthorization: true
+            displayRequestDuration: true
+            tryItOutEnabled: true

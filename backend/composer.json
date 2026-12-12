@@ -15,6 +15,7 @@
         "nelmio/api-doc-bundle": "^5.14",
         "nelmio/cors-bundle": "^2.6.1",
         "symfony/asset": "8.2.*",
+        "symfony/clock": "8.2.*",
         "symfony/console": "8.2.*",
         "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2.12",
@@ -86,6 +87,22 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
+        ],
+        "test": "phpunit",
+        "test:coverage": [
+            "@putenv XDEBUG_MODE=off",
+            "php -d pcov.enabled=1 vendor/bin/phpunit --coverage-text --coverage-html var/coverage"
+        ],
+        "phpstan": [
+            "@php bin/console cache:warmup --env=dev -q",
+            "phpstan analyse --memory-limit=1G"
+        ],
+        "cs:check": "php-cs-fixer fix --dry-run --diff",
+        "cs:fix": "php-cs-fixer fix",
+        "qa": [
+            "@cs:check",
+            "@phpstan",
+            "@test"
         ]
     },
     "conflict": {
@@ -96,5 +113,13 @@
             "allow-contrib": false,
             "require": "8.2.*"
         }
+    },
+    "scripts-descriptions": {
+        "test": "Run the test suite",
+        "test:coverage": "Run the test suite with a coverage report (var/coverage)",
+        "phpstan": "Static analysis (level max)",
+        "cs:check": "Check the coding style",
+        "cs:fix": "Fix the coding style",
+        "qa": "Everything CI runs: coding style, static analysis, tests"
     }
 }
