@@ -1,0 +1,20 @@
+# Development overrides, layered on top of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d   (or: make dev)
+#
+# Sources are bind-mounted, so code changes are picked up without rebuilding.
+
+services:
+  backend:
+    build:
+      target: dev
+    environment:
+      APP_ENV: dev
+      # Set XDEBUG_MODE=debug in your .env to step-debug (trigger with XDEBUG_SESSION).
+      XDEBUG_MODE: ${XDEBUG_MODE:-off}
+    volumes:
+      - ./backend:/app
+      # Keep JWT keys in the volume rather than in the working tree.
+      - jwt_keys:/app/config/jwt
+    extra_hosts:
+      - host.docker.internal:host-gateway

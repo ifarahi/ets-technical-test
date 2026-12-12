@@ -1,0 +1,13 @@
+**/*.log
+**/*.md
+**/.DS_Store
+**/.git
+**/.idea
+**/.vscode
+.env.local
+.env.*.local
+.php-cs-fixer.cache
+.phpunit.cache
+config/jwt/*.pem
+var/
+vendor/

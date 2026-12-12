@@ -1,0 +1,67 @@
+# ETS - Language test sessions booking
+#
+#   docker compose up -d --build        # production-like stack (what reviewers run)
+#   make dev                            # development stack (bind mounts, hot reload, Xdebug)
+#
+# Every variable has a local default so the stack starts without any setup.
+# Override them in a root `.env` file (see `.env.example`) - never commit real secrets.
+
+name: ets
+
+x-mongo-env: &mongo-env
+  MONGO_APP_DATABASE: ${MONGO_DATABASE:-ets}
+  MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-ets_app}
+  MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-ets_app_password}
+
+services:
+  mongo:
+    image: mongo:${MONGO_VERSION:-9.0}
+    entrypoint: ["/usr/local/bin/mongo-entrypoint"]
+    command: ["--replSet", "${MONGO_REPLICA_SET:-rs0}", "--bind_ip_all"]
+    environment:
+      <<: *mongo-env
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-root_password}
+      MONGO_REPLICA_SET: ${MONGO_REPLICA_SET:-rs0}
+      MONGO_ADVERTISED_HOST: mongo:27017
+    volumes:
+      - mongo_data:/data/db
+      - ./docker/mongo/entrypoint.sh:/usr/local/bin/mongo-entrypoint:ro
+      - ./docker/mongo/healthcheck.sh:/usr/local/bin/mongo-healthcheck:ro
+      - ./docker/mongo/initdb:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Bound to localhost only: reachable from host tools (Compass), not from the network.
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    healthcheck:
+      test: ["CMD", "mongo-healthcheck"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      target: prod
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-prod}
+      APP_SECRET: ${APP_SECRET:-change_me_in_production_0123456789abcdef}
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:-ets_app}:${MONGO_APP_PASSWORD:-ets_app_password}@mongo:27017/?replicaSet=${MONGO_REPLICA_SET:-rs0}&authSource=${MONGO_DATABASE:-ets}
+      MONGODB_DB: ${MONGO_DATABASE:-ets}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-change_me_jwt_passphrase}
+      JWT_TOKEN_TTL: ${JWT_TOKEN_TTL:-3600}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$$}
+      APP_SEED_DEMO_DATA: ${APP_SEED_DEMO_DATA:-1}
+    volumes:
+      - jwt_keys:/app/config/jwt
+    ports:
+      - "${BACKEND_PORT:-8000}:8080"
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  jwt_keys:

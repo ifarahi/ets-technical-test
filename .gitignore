@@ -1,0 +1,11 @@
+# Local configuration and secrets
+/.env
+.env.*.local
+!.env.example
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
