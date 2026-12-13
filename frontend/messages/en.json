@@ -1,0 +1,155 @@
+{
+  "Metadata": {
+    "title": "ETS Sessions",
+    "description": "Book your seat for an ETS language test session in seconds."
+  },
+  "Common": {
+    "appName": "ETS Sessions",
+    "skipToContent": "Skip to main content",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "backHome": "Back to home",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "Nav": {
+    "label": "Main navigation",
+    "sessions": "Sessions",
+    "reservations": "Bookings",
+    "account": "Account",
+    "userMenu": "Account menu",
+    "logout": "Sign out",
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System"
+  },
+  "Brand": {
+    "headline": "Your next certification starts here.",
+    "lead": "Find a test session near you, book your seat and manage your registrations in one place.",
+    "featureLanguages": "10 test languages available",
+    "featureRealtime": "Real-time seat availability",
+    "featureFlexible": "Free cancellation before the session",
+    "copyright": "ETS EMEA technical test · Demo"
+  },
+  "Login": {
+    "metaTitle": "Sign in",
+    "title": "Welcome back",
+    "subtitle": "Sign in to manage your bookings.",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Sign in",
+    "noAccount": "No account yet?",
+    "registerLink": "Create an account",
+    "demoHint": "Demo account: {email} / {password}"
+  },
+  "Register": {
+    "metaTitle": "Create an account",
+    "title": "Create your account",
+    "subtitle": "It only takes a few seconds to book your first session.",
+    "name": "Full name",
+    "email": "Email address",
+    "password": "Password",
+    "passwordHint": "At least 8 characters, mix letters, numbers and symbols.",
+    "submit": "Create my account",
+    "hasAccount": "Already registered?",
+    "loginLink": "Sign in"
+  },
+  "Sessions": {
+    "metaTitle": "Sessions",
+    "title": "Available sessions",
+    "subtitle": "Pick a date, a language and a location, then book your seat.",
+    "filterLabel": "Test language",
+    "allLanguages": "All languages",
+    "results": "{count, plural, =0 {No sessions} one {# session} other {# sessions}}",
+    "seatsLeft": "{count, plural, =0 {Full} one {# seat left} other {# seats left}}",
+    "capacity": "{booked, number} / {capacity, number} seats booked",
+    "book": "Book",
+    "booked": "Booked",
+    "full": "Full",
+    "bookTitle": "Confirm your booking",
+    "bookDescription": "You are about to book a seat for the {language} session on {date} at {location}.",
+    "bookConfirm": "Confirm",
+    "bookSuccess": "Booking confirmed. See you there!",
+    "emptyTitle": "No upcoming sessions",
+    "emptyDescription": "No session matches this filter right now. Try another language.",
+    "clearFilter": "Show all languages",
+    "cancel": "Cancel"
+  },
+  "Pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {total, number}",
+    "goTo": "Go to page {page, number}"
+  },
+  "Reservations": {
+    "metaTitle": "My bookings",
+    "title": "My bookings",
+    "subtitle": "Your upcoming sessions and test history.",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "reservedOn": "Booked on {date}",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel this booking?",
+    "cancelDescription": "Your seat for the {language} session on {date} will be released to another candidate.",
+    "cancelConfirm": "Yes, cancel",
+    "keep": "Keep it",
+    "cancelSuccess": "Booking cancelled.",
+    "emptyUpcomingTitle": "No upcoming sessions",
+    "emptyUpcomingDescription": "You haven't booked a session yet. Browse the calendar to find yours.",
+    "emptyPastTitle": "No history yet",
+    "emptyPastDescription": "Your past sessions will show up here.",
+    "browse": "Browse sessions",
+    "nextSession": "Next session",
+    "countdown": "{days, plural, =0 {Today} one {In # day} other {In # days}}"
+  },
+  "Account": {
+    "metaTitle": "My account",
+    "title": "My account",
+    "subtitle": "Manage your personal information.",
+    "profileTitle": "Profile",
+    "profileDescription": "This information appears on your test admission tickets.",
+    "name": "Full name",
+    "email": "Email address",
+    "memberSince": "Member since {date}",
+    "save": "Save changes",
+    "saved": "Profile updated.",
+    "noChanges": "There are no changes to save."
+  },
+  "Validation": {
+    "nameRequired": "Enter your name.",
+    "nameLength": "Your name must be between 2 and 100 characters.",
+    "emailRequired": "Enter your email address.",
+    "emailInvalid": "This email address is not valid.",
+    "passwordRequired": "Enter your password.",
+    "passwordLength": "Your password must be between 8 and 128 characters.",
+    "passwordWeak": "This password is too easy to guess.",
+    "emailTaken": "An account already exists with this email address."
+  },
+  "Errors": {
+    "invalid_credentials": "Incorrect email or password.",
+    "email_already_used": "An account already exists with this email address.",
+    "session_full": "This session is full.",
+    "session_already_booked": "You have already booked this session.",
+    "session_not_bookable": "This session is no longer open for booking.",
+    "reservation_not_cancellable": "This booking can no longer be cancelled.",
+    "not_found": "Item not found. It may have been deleted.",
+    "too_many_requests": "Too many attempts. Please wait a moment and try again.",
+    "validation_failed": "Some fields are invalid.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "access_denied": "You don't have access to this resource.",
+    "unavailable": "The service is temporarily unavailable. Please try again shortly.",
+    "unknown": "Something unexpected happened."
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "description": "We couldn't load this page. Check your connection and try again."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The page you're looking for doesn't exist or has been moved."
+  }
+}

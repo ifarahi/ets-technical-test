@@ -1,15 +1,16 @@
 # ETS — Language Test Session Booking
 
-A web application to book seats in language test sessions: candidates sign up, browse upcoming sessions, book and cancel seats, and manage their account.
+A web application to book seats in language test sessions: candidates sign up, browse upcoming sessions, book and cancel seats, and manage their account. French by default, English available, mobile first, light and dark themes.
 
 | Layer | Stack |
 |---|---|
+| Frontend | **Next.js 16** (App Router, Cache Components, Server Actions) · **React 19** · **TypeScript** (strict) |
+| UI | **Tailwind CSS 4** · shadcn/ui on Base UI · custom OKLCH design tokens · next-intl (fr / en) |
 | API | **Symfony 8.2** on **PHP 8.5**, served by **FrankenPHP** in worker mode |
 | Database | **MongoDB 9.0** (replica set, multi-document transactions), Doctrine MongoDB ODM |
-| Auth | JWT (LexikJWTAuthenticationBundle), RS256 key pair |
+| Auth | JWT (LexikJWTAuthenticationBundle, RS256), kept in an httpOnly cookie by the Next.js server |
 | Docs | OpenAPI 3 / Swagger UI (NelmioApiDocBundle) |
-| Quality | PHPUnit 13 · PHPStan (level max) · PHP-CS-Fixer · GitHub Actions |
-| Frontend | Next.js / React — *in progress* |
+| Quality | PHPUnit 13 · PHPStan (max) · PHP-CS-Fixer · Jest + Testing Library · Playwright · ESLint · Prettier · GitHub Actions |
 
 ---
 
@@ -24,6 +25,7 @@ docker compose up -d --build --wait
 
 | What | Where |
 |---|---|
+| **Web app** | **http://localhost:3000** |
 | API | http://localhost:8000/api |
 | Swagger UI | http://localhost:8000/api/docs |
 | OpenAPI document | http://localhost:8000/api/docs.json |
@@ -36,7 +38,9 @@ Demo data is loaded on the first start (49 upcoming sessions, a few reservations
 | Candidate | `candidate@ets.test` | `Candidate#2026` |
 | Administrator | `admin@ets.test` | `Admin#2026` |
 
-**Try it in Swagger UI:** open `/api/docs`, run `POST /api/auth/login` with an account above, click **Authorize** and paste the `token`.
+**Try the app:** open http://localhost:3000, sign in with the candidate account (it is shown on the login page) and you land on your reservations. From there: browse and filter the sessions, book a seat, cancel it, edit your profile, switch to English or to the dark theme. It works the same on a phone.
+
+**Try the API in Swagger UI:** open `/api/docs`, run `POST /api/auth/login` with an account above, click **Authorize** and paste the `token`.
 
 Or with curl:
 
@@ -53,9 +57,30 @@ Stop with `docker compose down` (add `--volumes` to delete the data).
 
 ## Configuration
 
-Every setting has a working local default, so no configuration is needed to run the project. To change one, copy [`.env.example`](.env.example) to `.env`; each variable is documented there (ports, MongoDB credentials, JWT passphrase and lifetime, CORS origins, demo data).
+Every setting has a working local default, so no configuration is needed to run the project. To change one, copy [`.env.example`](.env.example) to `.env`; each variable is documented there (ports, MongoDB credentials, JWT passphrase and lifetime, CORS origins, demo data, secure cookies).
 
 Secrets never live in the repository: `.env` is git-ignored, the JWT key pair is generated on first start into a Docker volume, and the committed `backend/.env` only holds non-secret defaults.
+
+---
+
+## Web app
+
+| Page | What it does |
+|---|---|
+| `/login` | Sign in. Redirects to **My reservations**, or back to the page that was requested before signing in |
+| `/register` | Create an account (strength rules enforced by the API, explained in the form) |
+| `/reservations` | Landing page: next session with a countdown, upcoming and past bookings, cancellation with confirmation |
+| `/sessions` | Upcoming sessions (language, date, time, location, seats left), filter by language, pagination, booking with confirmation |
+| `/account` | Name and email, editable |
+
+French URLs have no prefix (`/sessions`), English ones do (`/en/sessions`). Dates and times are always shown in Paris time, where the sessions take place.
+
+How it works, in short (details in [docs/architecture.md](docs/architecture.md#frontend)):
+
+- **The browser never talks to the API.** Next.js Server Components fetch data and Server Actions run mutations against Symfony over the internal Docker network. The JWT lives in an **httpOnly, SameSite cookie**, out of reach of JavaScript, and there is no CORS round trip.
+- **Fast by default.** With Cache Components, every page ships a prerendered static shell (header, navigation, titles) instantly; only the user's data streams in, behind skeletons.
+- **Every Server Action re-validates its input** (the same zod schemas as the forms) and re-reads the session: they are public endpoints and trust nothing from the client.
+- **Errors are typed end to end**: the API's stable `code` (`session_full`, `email_already_used`…) is translated in the UI, and field errors land on the right input.
 
 ---
 
@@ -110,8 +135,18 @@ Validation errors (`422`, `validation_failed`) add a `violations` list of `{ "fi
 `make` lists every shortcut. All of them run inside the containers.
 
 ```bash
-make dev        # development stack: sources mounted, changes live, Xdebug available
-make qa         # what CI runs: coding style + static analysis + tests
+make dev        # development stack: sources mounted, hot reload (Next.js), Xdebug available
+make qa         # what CI runs, backend + frontend
+make e2e        # Playwright end-to-end tests against the running stack
+
+# Frontend
+make front-qa         # ESLint + Prettier + TypeScript + Jest
+make front-test       # Jest
+make front-coverage   # Jest with coverage (frontend/coverage)
+make npm c="install some-package"
+
+# Backend
+make back-qa    # coding style + static analysis + tests
 make test       # PHPUnit
 make coverage   # PHPUnit with an HTML coverage report (backend/var/coverage)
 make stan       # PHPStan, level max
@@ -122,22 +157,39 @@ make mongo-shell
 make reset      # fresh database and demo data
 ```
 
-`make up` / `docker compose up` run the **production** image (worker mode, compiled config, OPcache without file checks, non-root user). `make dev` layers [`docker-compose.dev.yml`](docker-compose.dev.yml) on top for development.
+`make up` / `docker compose up` run the **production** images: Next.js standalone server and FrankenPHP in worker mode (compiled config, OPcache without file checks), both as non-root users. `make dev` layers [`docker-compose.dev.yml`](docker-compose.dev.yml) on top for development (`next dev` with hot reload, sources bind-mounted).
 
 To step-debug, set `XDEBUG_MODE=debug` in `.env`, run `make dev`, and send requests with the `XDEBUG_SESSION` cookie or query parameter.
 
 ### Tests
 
-**74 tests, ~93 % line coverage**, ~5 s.
+Three levels, all in Docker:
+
+| Level | Tool | What | Count |
+|---|---|---|---|
+| Backend | PHPUnit | domain rules, security, every endpoint through the real kernel and database | 74 tests, ~93 % lines |
+| Frontend | Jest + Testing Library | API client and error mapping, validation schemas, redirect guard, JWT expiry, pagination, seat levels, translations, login form, session card, pagination component | 85 tests |
+| End to end | Playwright | the real production stack in Chrome, **desktop and mobile**: sign-in redirects, httpOnly cookie, logout, registration, booking then cancelling, pagination and filter, profile update, French/English | 20 tests |
+
+**Backend**
 
 - **Unit** (`tests/Unit`): domain invariants, the ownership voter, the user provider, error mapping.
 - **Functional** (`tests/Functional`): every endpoint through the real HTTP kernel, security and MongoDB: authentication and token edge cases, validation, admin rights, ownership, full / already booked / already started sessions, capacity changes, cancellations, seat counters, the OpenAPI document and the demo-data command.
 
 Functional tests run against a dedicated `ets_test` database, emptied before each test; the test base class refuses to run against any database not named `*_test`. Time-dependent rules use a mocked clock.
 
+**Frontend**
+
+- **Jest** covers the logic and the interactive client components, with the real French catalog (`src/**/__tests__`). Async Server Components are covered by the end-to-end tests, as recommended by Next.js.
+- **Playwright** (`frontend/e2e`) runs in its own container on the Compose network. Each test signs up its own user and acts as a distinct visitor, so the suite can run repeatedly against the demo data.
+
 ### Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs coding style, static analysis, tests with coverage (uploaded as an artifact), a dependency vulnerability audit, and a production image build, in the same containers as local development.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs three jobs, in the same containers as local development:
+
+- **backend**: coding style, static analysis, tests with coverage, dependency audit, production image build;
+- **frontend**: ESLint, Prettier, type check, Jest with coverage, dependency audit;
+- **e2e**: starts the production stack exactly like a reviewer would, then runs Playwright (report uploaded on failure).
 
 ---
 
@@ -150,6 +202,19 @@ Functional tests run against a dedicated `ets_test` database, emptied before eac
 ├── Makefile                    # developer shortcuts
 ├── docker/mongo/               # replica set bootstrap, least-privilege app user
 ├── docs/architecture.md        # design decisions
+├── frontend/                   # Next.js app
+│   ├── Dockerfile              # deps / dev / build / prod (standalone) / e2e stages
+│   ├── messages/{fr,en}.json   # translations (typed: a missing key fails the build)
+│   ├── e2e/                    # Playwright tests
+│   └── src/
+│       ├── app/[locale]/       # routes: (auth) login, register · (app) reservations, sessions, account
+│       ├── features/           # one folder per domain: auth, sessions, reservations, account
+│       │                       #   queries.ts (server reads) · actions.ts (Server Actions)
+│       │                       #   schemas.ts (zod) · components/
+│       ├── components/         # layout (header, navigation), form fields, ui (shadcn)
+│       ├── lib/                # API client and errors, session cookie, validation, formatting
+│       ├── i18n/               # locales, routing, request config
+│       └── proxy.ts            # locale routing + optimistic auth redirects
 └── backend/                    # Symfony API
     ├── Dockerfile              # base / dev / prod stages, FrankenPHP
     ├── docker/frankenphp/      # Caddyfile, php.ini, entrypoint
@@ -168,7 +233,7 @@ Functional tests run against a dedicated `ets_test` database, emptied before eac
     └── tests/{Unit,Functional}
 ```
 
-The request flow is always **Controller → DTO (validated) → Service → Repository → MongoDB**. Controllers hold no business logic, and the domain never builds HTTP responses.
+The request flow is always **Page / Server Action → API client → Controller → DTO (validated) → Service → Repository → MongoDB**. Controllers hold no business logic, the domain never builds HTTP responses, and the frontend never decides a business rule on its own: it only shows what the API answers.
 
 ---
 
@@ -176,6 +241,7 @@ The request flow is always **Controller → DTO (validated) → Service → Repo
 
 The main choices and their trade-offs are explained in [docs/architecture.md](docs/architecture.md), including:
 
+- the frontend architecture: server-side API access (BFF), httpOnly cookie, Cache Components and streaming, i18n, design system;
 - how bookings stay correct under concurrency (atomic conditional updates, transactions, unique index);
 - why JWTs identify users by id, not email;
 - why `date` and `heure` are a single UTC instant;

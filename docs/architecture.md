@@ -6,7 +6,16 @@ This document explains *why* the project is built the way it is. The [README](..
 
 ```mermaid
 flowchart LR
-    Client["Browser / API client"] -->|HTTPS + JWT| API
+    Browser -->|"HTML, RSC, Server Actions<br/>httpOnly session cookie"| Web
+    subgraph Web["frontend (Next.js)"]
+        direction TB
+        P[proxy.ts] --> RSC[Server Components]
+        P --> SA[Server Actions]
+        RSC --> AC[API client]
+        SA --> AC
+    end
+    AC -->|"internal network<br/>Bearer JWT"| API
+    Client["API client / Swagger UI"] -->|HTTPS + JWT| API
     subgraph API["backend (FrankenPHP)"]
         direction TB
         C[Controllers] --> D[DTOs + Validator]
@@ -25,6 +34,60 @@ The API is layered so that each layer has a single reason to change:
 | Service | business rules, transactions | HTTP |
 | Repository | queries, atomic updates | business decisions |
 | Document | data and invariants (e.g. emails normalized, UTC dates) | I/O |
+
+## Frontend
+
+### The browser never calls the API (BFF)
+
+The Next.js server is a *backend for the frontend*. Server Components read data and Server Actions run mutations against Symfony over the internal Docker network (`API_URL=http://backend:8080`). The browser only talks to Next.js.
+
+- **The JWT is never readable by JavaScript.** At login, the Server Action stores it in an `httpOnly`, `SameSite=Lax` cookie (`Secure` behind HTTPS). An XSS bug could not exfiltrate it, unlike a token kept in `localStorage`.
+- **CSRF**: Server Actions only accept `POST` requests whose `Origin` matches the host (built into Next.js), and the cookie is `SameSite=Lax`.
+- **No CORS, no extra round trip**: data is fetched next to the API and arrives already rendered.
+- **Client IPs are forwarded.** All API calls come from the Next.js server, so it forwards the visitor's IP in `X-Forwarded-For`, and Symfony trusts that header from private networks only (`SYMFONY_TRUSTED_PROXIES=PRIVATE_SUBNETS`). Rate limits then apply per visitor instead of throttling every user together. *Trade-off*: Next.js keeps a client-supplied `X-Forwarded-For`, so in production it must sit behind a reverse proxy that overwrites the header, which is the standard self-hosting setup.
+- The API stays a public, documented REST API: Swagger UI, mobile apps or partners can use it directly.
+
+### Authentication flow
+
+| Step | Where | What |
+|---|---|---|
+| Optimistic check | `proxy.ts` | Reads the cookie and the token's `exp` claim (no network call). Signed-out visitors go to `/login?from=…`, signed-in ones skip `/login`. Expired cookies are deleted. |
+| Real check | `requireUser()` / API | Every page and Server Action calls the API with the token; Symfony verifies the signature and reloads the user. A `401` sends the user back to the login page with a "session expired" message. |
+| Return path | login action | `from` is validated against open redirects (`//evil.com`, `https://…`, backslashes) before redirecting. |
+
+Server Actions are public HTTP endpoints: each one re-validates its arguments with the same zod schemas as the forms, reads the token from the cookie itself, and lets the API decide ownership (`ReservationVoter`). They return only an error `code` and the names of rejected fields, never raw API messages.
+
+### Rendering: static shell, streamed data
+
+`cacheComponents` (Partial Prerendering) is enabled. For every route the build produces a **static shell**: layout, header, navigation, titles, skeletons. Anything that reads the session cookie or the search params sits behind a `<Suspense>` boundary and **streams in** at request time. A visitor sees the page frame instantly on every navigation, and only the personal data waits for the API.
+
+- User data is fetched with `cache: "no-store"`: never shared between users.
+- `requireUser()` is wrapped in React `cache()`: the header and the page share one `/me` call per request.
+- After a mutation, `revalidatePath` refreshes the current page and drops stale prefetched pages, so seat counts and "booked" badges are always right.
+- Filters and pagination live in the URL (`/sessions?language=de&page=2`): shareable, back-button friendly, and the pages work without JavaScript. Pagination links are real links, prefetched by Next.js, with a pending indicator (`useLinkStatus`).
+
+### Code organization
+
+Code is grouped **by feature** (`features/auth`, `sessions`, `reservations`, `account`). Each feature has `queries.ts` (server-only reads), `actions.ts` (Server Actions), `schemas.ts` (zod) and `components/`. Pure logic (filter parsing, seat levels, date splitting) sits in small modules without framework imports, so it is unit-tested directly. `server-only` guards make it a build error to import the API client or the cookie helpers into client code.
+
+### Forms and errors
+
+Forms use react-hook-form with the zod schemas shared with the Server Actions. Validation messages are translation keys, so one schema serves both languages and both sides. Server failures come back as the API's stable `code` and are mapped in one place:
+
+- a field-level problem (`email_already_used`, a `violations` entry) is shown under the matching input, which gets focus;
+- anything else becomes an inline alert or a toast;
+- `unauthorized` redirects to the login page.
+
+### Internationalization
+
+next-intl, with French as the default (no URL prefix) and English under `/en`. The locale is a root route parameter read with `next/root-params`, so both languages are prerendered. Messages are typed from `fr.json`: a missing key or ICU argument fails the build, and a unit test checks that both catalogs have the same keys. Language names come from `Intl.DisplayNames`, and dates use the `Europe/Paris` time zone, because that is where the sessions take place and server and browser time zones must not change what a candidate reads.
+
+### Design system
+
+- **Tokens in OKLCH**: an indigo-violet brand, neutrals tinted with the brand hue, and semantic `success` / `warning` colors for seat availability, tuned for light and dark themes (system preference by default). OKLCH keeps the perceived lightness even across hues.
+- **Components**: shadcn/ui on Base UI primitives (accessible dialogs, menus, select), styled with Tailwind CSS 4.
+- **Mobile first**: a bottom tab bar within thumb reach on phones, a top navigation on desktop, large touch targets, safe-area insets.
+- **Accessibility**: skip link, landmarks, `aria-current` navigation, labelled inputs with `aria-describedby` errors, `role="alert"` messages, a `meter` role for seat usage, confirmation dialogs with focus management, and `prefers-reduced-motion` respected.
 
 ## Data model
 
@@ -94,7 +157,11 @@ MongoDB runs as a **single-node replica set** because transactions require one. 
 | Information leaks | Unexpected errors return a generic message (details only in debug); unknown resources and access errors use generic messages; no `Server` header |
 | Injection | All input is deserialized into typed DTOs and validated; ids are checked against the ObjectId format before reaching a query |
 | Browser attacks on the API / docs | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`; CORS restricted to configured origins; Swagger UI served without third-party CDN |
-| Container escape impact | The production image runs as a non-root user |
+| Container escape impact | Both production images run as non-root users |
+| Token theft from the browser | The JWT stays in an `httpOnly` cookie set by the Next.js server; the browser never sees it |
+| CSRF on mutations | Server Actions check the `Origin` header; the cookie is `SameSite=Lax` |
+| Open redirects | The post-login `from` path is validated |
+| Shared rate limits behind the BFF | The visitor IP is forwarded and trusted from private networks only |
 
 ## Errors
 
@@ -102,6 +169,7 @@ Every error under `/api` is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457
 
 ## Runtime and performance
 
+- **Next.js standalone output** (production): a minimal Node.js server with only the files it needs (~220 MB image), static assets fingerprinted and cached forever.
 - **FrankenPHP in worker mode** (production): the Symfony kernel boots once per worker and stays in memory, instead of once per request. The compiled container, OPcache without timestamp checks, and a classmap-authoritative autoloader complete the setup.
 - **Queries are bounded**: listing sessions is 3 indexed queries whatever the page size (page, count, which of them I booked); listing my reservations loads their sessions in one extra query (`prime`), with no N+1.
 - **PHP 8.5 rather than 8.6**: PHP 8.6.0 was released three weeks before this project. Xdebug, PCOV (coverage) and APCu did not build on it yet. 8.5 is the latest version the whole toolchain supports. Upgrading is a one-line change (`PHP_VERSION` in the Dockerfile).
@@ -111,11 +179,13 @@ Every error under `/api` is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457
 - **PHPStan at level max** on the source and the tests, with the Symfony container and the PHPUnit extension: no baseline, no ignored errors.
 - **PHP-CS-Fixer** with the Symfony, risky and PHP 8.5 migration rule sets.
 - **Tests** cover every endpoint through the real kernel and database, plus unit tests for the domain, security and error mapping. Time-dependent rules use a mocked clock, injected as `ClockInterface` in the services.
-- **CI** runs all of the above in the same containers as development, plus a dependency audit and a production image build.
+- **Frontend**: TypeScript strict (with `noUncheckedIndexedAccess`), ESLint (Next.js rules), Prettier with Tailwind class sorting, Jest + Testing Library for logic and client components, Playwright on desktop and mobile against the production stack.
+- **CI** runs all of the above in the same containers as development, plus dependency audits, the production image builds, and the end-to-end suite against `docker compose up`.
 
 ## What I would add next
 
-- **Refresh tokens** (short-lived access tokens with rotation), or HTTP-only cookies issued by the frontend server.
+- **Refresh tokens**: short-lived access tokens rotated by the Next.js server, so sessions last longer than one hour without lengthening the JWT lifetime.
+- **Optimistic UI** for booking (`useOptimistic`), and live seat counts (server-sent events) on the sessions page.
 - **Waiting lists** for full sessions, and notifications by email when a seat frees up.
 - **Observability**: structured request logs with correlation ids, metrics (FrankenPHP exposes Prometheus metrics), tracing.
 - **Load test** of the booking endpoint (k6) to demonstrate the absence of overselling at scale.

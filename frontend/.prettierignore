@@ -1,0 +1,8 @@
+.next
+node_modules
+coverage
+package-lock.json
+messages/*.d.json.ts
+src/components/ui
+playwright-report
+test-results

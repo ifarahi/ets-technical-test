@@ -1,4 +1,5 @@
-# Runs the same commands as `make qa`, in the same containers as local development.
+# Runs the same commands as `make qa` and `make e2e`, in the same containers as
+# local development: nothing is installed on the runner besides Docker.
 name: CI
 
 on:
@@ -55,3 +56,73 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: $COMPOSE logs --no-color
+
+  frontend:
+    name: Frontend - quality and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The runner owns the checkout with another uid than the image's "node" user.
+      RUN: docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps -T --user root frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the dev image
+        run: $COMPOSE build frontend
+
+      - name: Lint (ESLint)
+        run: $RUN npm run lint
+
+      - name: Formatting (Prettier)
+        run: $RUN npm run format:check
+
+      - name: Type check (TypeScript strict)
+        run: $RUN npm run typecheck
+
+      - name: Unit and component tests with coverage (Jest)
+        run: $RUN npm run test:coverage
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          if-no-files-found: ignore
+
+      - name: Production dependencies have no known high vulnerabilities
+        run: $RUN npm audit --omit=dev --audit-level=high
+
+  e2e:
+    name: End-to-end - production stack
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Start the production stack (what reviewers run)
+        run: docker compose up -d --build --wait
+
+      - name: Playwright (desktop + mobile)
+        run: |
+          docker compose --profile e2e build e2e
+          docker compose --profile e2e run --rm e2e
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color

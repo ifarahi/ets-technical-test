@@ -1,0 +1,14 @@
+.git
+.next
+node_modules
+coverage
+npm-debug.log*
+*.tsbuildinfo
+.env*
+!.env.example
+Dockerfile
+.dockerignore
+**/.DS_Store
+messages/*.d.json.ts
+test-results
+playwright-report

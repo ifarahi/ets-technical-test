@@ -1,6 +1,7 @@
 # ETS - Language test sessions booking
 #
 #   docker compose up -d --build        # production-like stack (what reviewers run)
+#                                       # → app on http://localhost:3000, API docs on http://localhost:8000/api/docs
 #   make dev                            # development stack (bind mounts, hot reload, Xdebug)
 #
 # Every variable has a local default so the stack starts without any setup.
@@ -41,6 +42,7 @@ services:
     restart: unless-stopped
 
   backend:
+    image: ets-backend:prod
     build:
       context: ./backend
       target: prod
@@ -56,11 +58,49 @@ services:
       JWT_TOKEN_TTL: ${JWT_TOKEN_TTL:-3600}
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$$}
       APP_SEED_DEMO_DATA: ${APP_SEED_DEMO_DATA:-1}
+      # The Next.js server (BFF) forwards the visitor IP in X-Forwarded-For;
+      # trust it from the private Docker network only, so per-IP rate limits
+      # apply per visitor rather than to the frontend container.
+      SYMFONY_TRUSTED_PROXIES: ${SYMFONY_TRUSTED_PROXIES:-PRIVATE_SUBNETS}
     volumes:
       - jwt_keys:/app/config/jwt
     ports:
       - "${BACKEND_PORT:-8000}:8080"
     restart: unless-stopped
+
+  frontend:
+    image: ets-frontend:prod
+    build:
+      context: ./frontend
+      target: prod
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # Server-side only: the browser talks to Next.js, Next.js talks to the API
+      # over the internal network (BFF pattern, the JWT never reaches JavaScript).
+      API_URL: http://backend:8080
+      # Set to true when served over HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    restart: unless-stopped
+
+  # End-to-end tests, opt-in: `make e2e` (docker compose --profile e2e run --rm e2e)
+  e2e:
+    profiles: [e2e]
+    image: ets-frontend:e2e
+    build:
+      context: ./frontend
+      target: e2e
+    depends_on:
+      frontend:
+        condition: service_healthy
+    environment:
+      E2E_BASE_URL: http://frontend:3000
+    volumes:
+      - ./frontend/playwright-report:/app/playwright-report
+      - ./frontend/test-results:/app/test-results
 
 volumes:
   mongo_data:
