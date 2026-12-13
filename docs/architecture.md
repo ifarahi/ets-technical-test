@@ -84,7 +84,7 @@ next-intl, with French as the default (no URL prefix) and English under `/en`. T
 
 ### Design system
 
-- **Tokens in OKLCH**: an indigo-violet brand, neutrals tinted with the brand hue, and semantic `success` / `warning` colors for seat availability, tuned for light and dark themes (system preference by default). OKLCH keeps the perceived lightness even across hues.
+- **Brand tokens**: the colors and typeface of the ETS Global website (etsglobal.org): deep green `#0a4d2b`, cream `#f5f3ec`, sage `#a9c0b5`, lime `#b5be0f` for calls to action, Open Sans. Errors, warnings and success also reuse the site's own colors. The dark theme is derived from the same greens, with the lime as its primary color for contrast. Following the brand, the UI is flat: solid colors, small radii, no gradients.
 - **Components**: shadcn/ui on Base UI primitives (accessible dialogs, menus, select), styled with Tailwind CSS 4.
 - **Mobile first**: a bottom tab bar within thumb reach on phones, a top navigation on desktop, large touch targets, safe-area insets.
 - **Accessibility**: skip link, landmarks, `aria-current` navigation, labelled inputs with `aria-describedby` errors, `role="alert"` messages, a `meter` role for seat usage, confirmation dialogs with focus management, and `prefers-reduced-motion` respected.

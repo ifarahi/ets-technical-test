@@ -38,12 +38,11 @@ async function Profile() {
   ]);
 
   return (
-    <Card className="animate-fade-up overflow-hidden pt-0">
-      <div className="h-20 bg-linear-to-r from-brand/15 to-brand-2/15" aria-hidden />
-      <CardHeader className="-mt-12 gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          <Avatar className="size-20 ring-4 ring-card">
-            <AvatarFallback className="bg-linear-to-br from-brand to-brand-2 text-2xl font-semibold text-white">
+    <Card className="animate-fade-up overflow-hidden border-t-4 border-t-cta">
+      <CardHeader className="gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <Avatar className="size-16">
+            <AvatarFallback className="bg-brand text-2xl font-semibold text-white">
               {initials(user.name)}
             </AvatarFallback>
           </Avatar>

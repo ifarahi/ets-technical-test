@@ -17,13 +17,13 @@ export default function NotFound() {
   const common = useTranslations("Common");
 
   return (
-    <main id="main" className="bg-aurora grid min-h-dvh place-items-center p-6">
+    <main id="main" className="grid min-h-dvh place-items-center p-6">
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <Compass />
           </EmptyMedia>
-          <p className="text-gradient text-6xl font-semibold tracking-tighter">404</p>
+          <p className="text-6xl font-bold tracking-tight text-primary">404</p>
           <EmptyTitle>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("description")}</EmptyDescription>
         </EmptyHeader>

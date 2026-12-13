@@ -41,7 +41,7 @@ export function RegisterForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form method="post" onSubmit={onSubmit} noValidate>
       <FieldGroup className="gap-5">
         <FormAlert code={error} />
         <TextField

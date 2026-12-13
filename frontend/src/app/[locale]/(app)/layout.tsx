@@ -8,10 +8,6 @@ import { SiteHeader } from "@/components/layout/site-header";
 export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
   return (
     <div className="relative flex min-h-dvh flex-col">
-      <div
-        className="bg-aurora pointer-events-none absolute inset-x-0 top-0 -z-10 h-96"
-        aria-hidden
-      />
       <SiteHeader />
       <main
         id="main"

@@ -39,7 +39,7 @@ export function UserMenuClient({ name, email }: { name: string; email: string })
           }
         >
           <Avatar>
-            <AvatarFallback className="bg-linear-to-br from-brand to-brand-2 text-xs font-semibold text-white">
+            <AvatarFallback className="bg-brand text-xs font-semibold text-white">
               {initials(name)}
             </AvatarFallback>
           </Avatar>

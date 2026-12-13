@@ -18,8 +18,8 @@ export function MainNav() {
   const isActive = useIsActive();
 
   return (
-    <nav aria-label={t("label")} className="hidden md:block">
-      <ul className="flex items-center gap-1 rounded-full bg-muted/60 p-1">
+    <nav aria-label={t("label")} className="hidden self-stretch md:block">
+      <ul className="flex h-full items-stretch gap-6">
         {NAV_ITEMS.map(({ href, key, icon: Icon }) => {
           const active = isActive(href);
           return (
@@ -28,8 +28,8 @@ export function MainNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                  active && "bg-background text-foreground shadow-sm",
+                  "flex h-full items-center gap-2 border-b-[3px] border-transparent pt-[3px] text-sm font-semibold text-muted-foreground transition-colors hover:text-primary",
+                  active && "border-cta text-primary",
                 )}
               >
                 <Icon className="size-4" aria-hidden />
@@ -51,7 +51,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label={t("label")}
-      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 backdrop-blur-xl md:hidden"
+      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-card md:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-3">
         {NAV_ITEMS.map(({ href, key, icon: Icon }) => {

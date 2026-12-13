@@ -7,7 +7,7 @@ A web application to book seats in language test sessions: candidates sign up, b
 | Layer | Stack |
 |---|---|
 | Frontend | **Next.js 16** (App Router, Cache Components, Server Actions) · **React 19** · **TypeScript** (strict) |
-| UI | **Tailwind CSS 4** · shadcn/ui on Base UI · custom OKLCH design tokens · next-intl (fr / en) |
+| UI | **Tailwind CSS 4** · shadcn/ui on Base UI · ETS Global brand colors and Open Sans · next-intl (fr / en) |
 | API | **Symfony 8.2** on **PHP 8.5**, served by **FrankenPHP** in worker mode |
 | Database | **MongoDB 9.0** (replica set, multi-document transactions), Doctrine MongoDB ODM |
 | Auth | JWT (LexikJWTAuthenticationBundle, RS256), kept in an httpOnly cookie by the Next.js server |

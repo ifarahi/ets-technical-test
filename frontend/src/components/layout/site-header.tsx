@@ -11,7 +11,7 @@ import { UserMenu } from "./user-menu";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b bg-card">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           href="/reservations"

@@ -48,7 +48,7 @@ export function LoginForm({ from, expired = false }: LoginFormProps) {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form method="post" onSubmit={onSubmit} noValidate>
       <FieldGroup className="gap-5">
         <FormAlert code={error} />
         <TextField

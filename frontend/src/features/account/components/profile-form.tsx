@@ -51,7 +51,7 @@ export function ProfileForm({ defaultValues }: { defaultValues: ProfileInput }) 
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form method="post" onSubmit={onSubmit} noValidate>
       <FieldGroup className="gap-5">
         <FormAlert code={error} />
         <div className="grid gap-5 sm:grid-cols-2">

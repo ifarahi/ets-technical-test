@@ -64,7 +64,7 @@ export function SessionCard({ session }: { session: TestSession }) {
   return (
     <Card
       className={cn(
-        "group/session gap-0 p-0 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5",
+        "group/session gap-0 p-0 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md",
         level === "booked" && "ring-2 ring-primary/40",
         level === "full" && "opacity-75",
       )}

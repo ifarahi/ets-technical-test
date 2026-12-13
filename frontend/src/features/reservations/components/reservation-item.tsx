@@ -87,12 +87,8 @@ export function NextSessionHero({
   return (
     <section
       aria-label={t("nextSession")}
-      className="relative overflow-hidden rounded-3xl bg-linear-to-br from-brand to-brand-2 p-6 text-white shadow-xl shadow-primary/20 sm:p-8"
+      className="relative overflow-hidden rounded-xl border-l-8 border-cta bg-brand p-6 text-white sm:p-8"
     >
-      <div
-        aria-hidden
-        className="absolute -top-16 -right-16 size-56 rounded-full bg-white/10 blur-2xl"
-      />
       <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-3">
           <p className="text-sm font-medium tracking-wide text-white/75 uppercase">
@@ -120,7 +116,7 @@ export function NextSessionHero({
             </p>
           </div>
         </div>
-        <p className="w-fit rounded-full bg-white/15 px-4 py-2 text-sm font-semibold backdrop-blur">
+        <p className="w-fit rounded-md bg-cta px-4 py-2 text-sm font-bold text-cta-foreground">
           {t("countdown", { days: daysLeft })}
         </p>
       </div>
