@@ -2,6 +2,8 @@
 
 A web application to book seats in language test sessions: candidates sign up, browse upcoming sessions, book and cancel seats, and manage their account. French by default, English available, mobile first, light and dark themes.
 
+![Available sessions: language filter, seats left, booking](docs/screenshots/sessions.png)
+
 | Layer | Stack |
 |---|---|
 | Frontend | **Next.js 16** (App Router, Cache Components, Server Actions) · **React 19** · **TypeScript** (strict) |
@@ -72,6 +74,17 @@ Secrets never live in the repository: `.env` is git-ignored, the JWT key pair is
 | `/reservations` | Landing page: next session with a countdown, upcoming and past bookings, cancellation with confirmation |
 | `/sessions` | Upcoming sessions (language, date, time, location, seats left), filter by language, pagination, booking with confirmation |
 | `/account` | Name and email, editable |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/login.png" alt="Sign-in page"></td>
+    <td width="50%"><img src="docs/screenshots/bookings.png" alt="My bookings: next session and upcoming bookings"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Sign in</sub></td>
+    <td align="center"><sub>My bookings, the landing page after signing in</sub></td>
+  </tr>
+</table>
 
 French URLs have no prefix (`/sessions`), English ones do (`/en/sessions`). Dates and times are always shown in Paris time, where the sessions take place.
 
@@ -201,7 +214,7 @@ Functional tests run against a dedicated `ets_test` database, emptied before eac
 ├── docker-compose.dev.yml      # development overrides
 ├── Makefile                    # developer shortcuts
 ├── docker/mongo/               # replica set bootstrap, least-privilege app user
-├── docs/architecture.md        # design decisions
+├── docs/                       # architecture.md (design decisions), screenshots
 ├── frontend/                   # Next.js app
 │   ├── Dockerfile              # deps / dev / build / prod (standalone) / e2e stages
 │   ├── messages/{fr,en}.json   # translations (typed: a missing key fails the build)
